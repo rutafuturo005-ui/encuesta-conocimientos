@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<title>Encuesta de conocimientos</title>
+<style>
+  :root {
+    --fondo: #eef2f6; --panel: #ffffff; --tinta: #14213d; --suave: #54607a;
+    --linea: #d3dbe6; --borde-campo: #8390a8; --acento: #1d4ed8; --sobre-acento: #ffffff;
+    --marcado: #e4ecff; --aviso-fondo: #fff0cc; --aviso-tinta: #6b4300;
+    --error-fondo: #fde8e6; --error-tinta: #8f1d14;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fondo: #0e1525; --panel: #172136; --tinta: #e8edf7; --suave: #a5b1c9;
+      --linea: #2b3852; --borde-campo: #6b7a98; --acento: #8fb0ff; --sobre-acento: #0e1525;
+      --marcado: #21335c; --aviso-fondo: #47350c; --aviso-tinta: #ffe2a3;
+      --error-fondo: #4a1c19; --error-tinta: #ffcfca;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0; background: var(--fondo); color: var(--tinta);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  .ancho { max-width: 680px; margin: 0 auto; padding: 0 16px; }
+  header.ancho { padding-top: 28px; padding-bottom: 20px; }
+  h1 { margin: 0 0 8px; font-size: 1.75rem; line-height: 1.15; letter-spacing: -.02em; text-wrap: balance; }
+  header p { margin: 0; color: var(--suave); }
+  h2 { margin: 32px 0 12px; font-size: 1.15rem; }
+
+  /* Contador fijo */
+  .contador { position: sticky; top: 0; z-index: 5; background: var(--panel); border-bottom: 1px solid var(--linea); }
+  .contador .ancho { padding-top: 10px; padding-bottom: 10px; }
+  .cuenta { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .medidor { display: grid; grid-template-columns: repeat(30, 1fr); gap: 2px; margin-top: 6px; }
+  .medidor i { height: 6px; background: var(--linea); border-radius: 1px; }
+  .medidor i.lleno { background: var(--acento); }
+  .tope { margin: 8px 0 0; padding: 8px 10px; border-radius: 6px; background: var(--aviso-fondo); color: var(--aviso-tinta); font-size: .94rem; }
+
+  /* Campos de enfoque */
+  .campo { margin-bottom: 18px; }
+  .campo label { display: block; margin-bottom: 6px; font-weight: 600; }
+  .campo input, .campo textarea, .campo select {
+    display: block; width: 100%; padding: 11px 12px; font: inherit; color: var(--tinta);
+    background: var(--panel); border: 1px solid var(--borde-campo); border-radius: 8px;
+  }
+  .campo select { min-height: 48px; }
+  .campo textarea { min-height: 104px; resize: vertical; }
+
+  /* Grupos */
+  details { background: var(--panel); border: 1px solid var(--linea); border-radius: 8px; margin-bottom: 8px; overflow: hidden; }
+  summary {
+    display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 14px;
+    cursor: pointer; font-weight: 600; line-height: 1.3; list-style: none;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::before {
+    content: ""; flex: none; width: 8px; height: 8px; margin: 0 4px 0 2px;
+    border-right: 2px solid var(--suave); border-bottom: 2px solid var(--suave); transform: rotate(-45deg);
+  }
+  details[open] > summary::before { transform: rotate(45deg); }
+  summary .titulo { flex: 1; min-width: 0; }
+  summary .parcial { flex: none; color: var(--suave); font-weight: 500; font-size: .88rem; font-variant-numeric: tabular-nums; }
+  summary .parcial.con { color: var(--acento); font-weight: 700; }
+  .tema { display: flex; gap: 12px; align-items: flex-start; min-height: 46px; padding: 11px 14px; border-top: 1px solid var(--linea); cursor: pointer; line-height: 1.4; }
+  .tema input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--acento); }
+  .tema span { min-width: 0; overflow-wrap: anywhere; }
+  .tema code { margin-right: 4px; font: 600 .86em ui-monospace, Consolas, Menlo, monospace; color: var(--suave); white-space: nowrap; }
+  .tema:has(input:checked) { background: var(--marcado); }
+  .tema:has(input:disabled) { cursor: not-allowed; opacity: .5; }
+
+  /* Acciones */
+  .acciones { padding: 20px 0 48px; }
+  button { display: block; width: 100%; min-height: 50px; padding: 12px 16px; font: inherit; font-weight: 650; border-radius: 8px; cursor: pointer; }
+  .principal { background: var(--acento); color: var(--sobre-acento); border: 1px solid var(--acento); }
+  .principal:disabled { background: var(--linea); border-color: var(--linea); color: var(--suave); cursor: not-allowed; }
+  .secundario { margin-top: 10px; background: transparent; color: var(--acento); border: 1px solid var(--borde-campo); }
+  .falta { margin: 0 0 12px; color: var(--suave); font-size: .94rem; }
+  .error { margin-bottom: 14px; padding: 14px; border-radius: 8px; background: var(--error-fondo); color: var(--error-tinta); }
+  .error p { margin: 0; }
+  .error .secundario { color: inherit; border-color: currentColor; }
+  .copiado { margin: 10px 0 0; text-align: center; color: var(--suave); font-size: .94rem; }
+  .manual { width: 100%; min-height: 160px; margin-top: 10px; padding: 10px; font: 14px/1.4 ui-monospace, Consolas, monospace; }
+  .gracias { padding-top: 18vh; padding-bottom: 48px; }
+  .gracias p { color: var(--suave); }
+  :focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+  summary:focus-visible, .tema input:focus-visible { outline-offset: -3px; }
+</style>
+</head>
+<body>
+
+<main id="encuesta">
+  <header class="ancho">
+    <h1>Encuesta de conocimientos</h1>
+    <p>Elige hasta 30 temas que quieras aprender o dominar.</p>
+    <p>No marques los que ya sabes.</p>
+  </header>
+
+  <div class="contador">
+    <div class="ancho">
+      <p class="cuenta" id="cuenta" aria-live="polite">0 / 30 seleccionados</p>
+      <div class="medidor" id="medidor" aria-hidden="true"></div>
+      <p class="tope" id="tope" role="status" hidden>Llegaste al tope de 30. Quita una para elegir otra</p>
+    </div>
+  </div>
+
+  <form class="ancho" id="formulario" novalidate>
+    <h2>Tu enfoque</h2>
+    <div class="campo">
+      <label for="nombre">Nombre</label>
+      <input id="nombre" type="text" maxlength="100" autocomplete="name" required>
+    </div>
+    <div class="campo">
+      <label for="objetivo">¿Qué quieres lograr en los próximos 6 meses?</label>
+      <textarea id="objetivo" maxlength="2000" required></textarea>
+    </div>
+    <div class="campo">
+      <label for="horas">¿Cuántas horas por semana puedes dedicar a estudiar?</label>
+      <select id="horas" required>
+        <option value="">Elige una opción</option>
+        <option>1-3</option>
+        <option>4-6</option>
+        <option>7-10</option>
+        <option>11-15</option>
+        <option>más de 15</option>
+      </select>
+    </div>
+    <div class="campo">
+      <label for="quiere_hacer">¿Qué quieres poder hacer o vender con este conocimiento?</label>
+      <textarea id="quiere_hacer" maxlength="2000" required></textarea>
+    </div>
+
+    <h2>Temas</h2>
+    <div id="grupos"></div>
+
+    <div class="acciones">
+      <div class="error" id="error" role="alert" hidden>
+        <p>No se pudo enviar. Tus respuestas siguen guardadas aquí: intenta de nuevo, o cópialas y mándalas por mensaje a quien te pasó este link.</p>
+        <button type="button" class="secundario" data-copiar>Copiar mi selección</button>
+      </div>
+      <p class="falta" id="falta"></p>
+      <button type="submit" class="principal" id="enviar" disabled>Enviar</button>
+      <button type="button" class="secundario" data-copiar>Copiar mi selección</button>
+      <p class="copiado" data-copiado role="status"></p>
+    </div>
+  </form>
+</main>
+
+<main class="ancho gracias" id="gracias" hidden>
+  <h1 tabindex="-1" id="gracias-titulo">Gracias, ya quedó registrado</h1>
+  <p>Ya puedes cerrar esta página. Si quieres conservar tus respuestas, cópialas.</p>
+  <button type="button" class="secundario" data-copiar>Copiar mi selección</button>
+  <p class="copiado" data-copiado role="status"></p>
+</main>
+
+<!-- Una línea "## Título" por grupo y debajo sus temas separados por " · ". -->
+<script type="text/plain" id="datos">
+## Núcleo 1: Inteligencia artificial
+IA-01 Fundamentos de IA y agentes inteligentes · IA-02 Aprendizaje automático (machine learning) · IA-03 Redes neuronales y aprendizaje profundo · IA-04 Modelos de lenguaje (LLM) y prompting · IA-05 Modelos generativos de imagen, audio y video · IA-06 Visión por computador · IA-07 Procesamiento de lenguaje natural · IA-08 Aprendizaje por refuerzo · IA-09 Datos: ingeniería, limpieza y etiquetado · IA-10 Matemática aplicada a IA · IA-11 MLOps: despliegue y operación de modelos · IA-12 Agentes con herramientas (RAG, APIs, MCP) · IA-13 Ética, sesgo y regulación de IA · IA-14 Robótica e IA encarnada · IA-15 IA aplicada a negocio y producto
+
+## Núcleo 2: Matemática cuántica y computación cuántica
+CUA-01 Introducción a la información cuántica · CUA-02 Álgebra lineal para cuántica (espacios de Hilbert) · CUA-03 Qubits, superposición y entrelazamiento · CUA-04 Puertas y circuitos cuánticos · CUA-05 Algoritmos cuánticos (Grover, Shor, QFT) · CUA-06 Computación cuántica en hardware real · CUA-07 Corrección de errores cuánticos · CUA-08 Criptografía y comunicación cuántica (QKD) · CUA-09 Simulación cuántica de sistemas físicos · CUA-10 Optimización cuántica (VQE, QAOA) · CUA-11 Programación cuántica (Qiskit, Cirq, PennyLane) · CUA-12 Mecánica cuántica formal (postulados y operadores)
+
+## Núcleo 3: Física
+FIS-01 Mecánica clásica · FIS-02 Electromagnetismo · FIS-03 Termodinámica y mecánica estadística · FIS-04 Óptica y fotónica · FIS-05 Relatividad y física moderna · FIS-06 Física de partículas y modelo estándar · FIS-07 Estado sólido y materia condensada · FIS-08 Astrofísica y cosmología · FIS-09 Física computacional y simulación · FIS-10 Física experimental y de laboratorio · FIS-11 Física nuclear y de plasmas · FIS-12 Biofísica y física médica
+
+## Núcleo 4: Matemática y estadística
+MAT-01 Cálculo diferencial e integral · MAT-02 Álgebra lineal · MAT-03 Ecuaciones diferenciales · MAT-04 Análisis matemático y demostraciones · MAT-05 Matemática discreta y combinatoria · MAT-06 Probabilidad · MAT-07 Estadística y análisis de datos · MAT-08 Optimización · MAT-09 Teoría de números y álgebra abstracta · MAT-10 Geometría y topología · MAT-11 Análisis numérico y métodos computacionales · MAT-12 Lógica y fundamentos
+
+## UNESCO 00: Programas genéricos
+GEN-01 Programas y cualificaciones básicas · GEN-02 Alfabetización y numeración · GEN-03 Habilidades personales y desarrollo
+
+## UNESCO 01: Educación
+EDU-01 Ciencia de la educación · EDU-02 Formación de docentes de preescolar · EDU-03 Formación docente sin especialidad · EDU-04 Formación docente con especialidad
+
+## UNESCO 02: Artes
+ART-01 Técnicas audiovisuales y producción de medios · ART-02 Diseño de moda, interiores e industrial · ART-03 Bellas artes · ART-04 Artesanías · ART-05 Música y artes escénicas
+
+## UNESCO 02: Humanidades
+HUM-01 Religión y teología · HUM-02 Historia y arqueología · HUM-03 Filosofía y ética
+
+## UNESCO 02: Lenguas
+LEN-01 Adquisición de idiomas · LEN-02 Literatura y lingüística
+
+## UNESCO 03: Ciencias sociales y del comportamiento
+SOC-01 Economía · SOC-02 Ciencias políticas y civismo · SOC-03 Psicología · SOC-04 Sociología y estudios culturales
+
+## UNESCO 03: Periodismo e información
+PER-01 Periodismo y reportaje · PER-02 Bibliotecología, información y archivo
+
+## UNESCO 04: Negocios y administración
+NEG-01 Contabilidad e impuestos · NEG-02 Finanzas, banca y seguros · NEG-03 Gestión y administración · NEG-04 Marketing y publicidad · NEG-05 Secretariado y trabajo de oficina · NEG-06 Ventas al por mayor y al detal · NEG-07 Habilidades laborales
+
+## UNESCO 04: Derecho
+DER-01 Derecho
+
+## UNESCO 05: Biología y ambiente
+BIO-01 Biología · BIO-02 Bioquímica · BIO-03 Ciencias ambientales · BIO-04 Entornos naturales y vida silvestre
+
+## UNESCO 05: Química y ciencias de la tierra
+QUI-01 Química · QUI-02 Ciencias de la tierra
+
+## UNESCO 06: Tecnologías de la información
+TIC-01 Uso de computador y ofimática · TIC-02 Bases de datos y administración de redes · TIC-03 Desarrollo y análisis de software
+
+## UNESCO 07: Ingeniería y oficios
+ING-01 Ingeniería y procesos químicos · ING-02 Tecnología de protección ambiental · ING-03 Electricidad y energía · ING-04 Electrónica y automatización · ING-05 Mecánica y metalurgia · ING-06 Vehículos, barcos y aeronaves
+
+## UNESCO 07: Manufactura y procesamiento
+MAN-01 Procesamiento de alimentos · MAN-02 Materiales: vidrio, papel, plástico y madera · MAN-03 Textiles: ropa, calzado y cuero · MAN-04 Minería y extracción
+
+## UNESCO 07: Arquitectura y construcción
+ARQ-01 Arquitectura y urbanismo · ARQ-02 Construcción e ingeniería civil
+
+## UNESCO 08: Agro, forestal, pesca y veterinaria
+AGR-01 Producción agrícola y ganadera · AGR-02 Horticultura · AGR-03 Forestal · AGR-04 Pesca · AGR-05 Veterinaria
+
+## UNESCO 09: Salud
+SAL-01 Odontología · SAL-02 Medicina · SAL-03 Enfermería y partería · SAL-04 Tecnología de diagnóstico y tratamiento médico · SAL-05 Terapia y rehabilitación · SAL-06 Farmacia · SAL-07 Medicina tradicional y complementaria
+
+## UNESCO 09: Bienestar y cuidado
+BIE-01 Cuidado de personas mayores y adultos con discapacidad · BIE-02 Cuidado infantil y servicios para jóvenes · BIE-03 Trabajo social y consejería
+
+## UNESCO 10: Servicios
+SER-01 Servicios domésticos · SER-02 Peluquería y estética · SER-03 Hotelería, restaurantes y catering · SER-04 Deportes · SER-05 Viajes, turismo y ocio · SER-06 Saneamiento comunitario · SER-07 Salud y seguridad ocupacional · SER-08 Militar y defensa · SER-09 Protección de personas y bienes · SER-10 Servicios de transporte
+
+## Dominios aplicados
+APL-01 Mezcla de música y DJ (sets, transiciones) · APL-02 Guitarra jazz: improvisación, armonía y standards · APL-03 Construcción y vuelo de drones · APL-04 Escultura: modelado, talla y vaciado · APL-05 Confección de prendas: patronaje y costura · APL-06 Producción musical y beatmaking · APL-07 Grabación y mezcla de audio en estudio · APL-08 Teoría musical y armonía · APL-09 Piano y teclados · APL-10 Canto y técnica vocal · APL-11 Fotografía · APL-12 Video y edición · APL-13 Diseño gráfico y de marca · APL-14 Diseño UX/UI de producto digital · APL-15 Ilustración y dibujo · APL-16 Animación 3D y modelado · APL-17 Desarrollo web y de aplicaciones · APL-18 Diseño y desarrollo de videojuegos · APL-19 Ciberseguridad · APL-20 Electrónica práctica: Arduino y ESP32 · APL-21 Impresión 3D y fabricación digital · APL-22 Robótica aplicada · APL-23 Carpintería y ebanistería · APL-24 Jardinería y cultivo urbano · APL-25 Cocina y panadería · APL-26 Escritura creativa y narrativa · APL-27 Oratoria y comunicación en público · APL-28 Ventas y negociación · APL-29 Marketing digital y contenido · APL-30 Finanzas personales e inversión · APL-31 Emprendimiento y modelos de negocio · APL-32 Gestión de proyectos y productividad · APL-33 Inglés técnico · APL-34 Cerámica y alfarería · APL-35 Joyería y orfebrería · APL-36 Serigrafía y estampados · APL-37 Mecánica automotriz práctica · APL-38 Deporte y acondicionamiento físico · APL-39 Astronomía de observación y astrofotografía · APL-40 Ajedrez y pensamiento estratégico
+</script>
+
+<script>
+// Pega aquí la URL de la aplicación web de Apps Script (termina en /exec).
+const ENDPOINT_URL = "";
+
+const MAXIMO = 30;
+const CLAVE = "encuesta-conocimientos-v1";
+const CAMPOS = ["nombre", "objetivo", "horas", "quiere_hacer"];
+const ETIQUETAS = {
+  nombre: "Nombre",
+  objetivo: "¿Qué quieres lograr en los próximos 6 meses?",
+  horas: "¿Cuántas horas por semana puedes dedicar a estudiar?",
+  quiere_hacer: "¿Qué quieres poder hacer o vender con este conocimiento?"
+};
+const FALTANTES = { nombre: "tu nombre", objetivo: "tu meta a 6 meses", horas: "las horas por semana", quiere_hacer: "qué quieres hacer o vender" };
+
+const $ = id => document.getElementById(id);
+
+// ---------- Datos ----------
+const grupos = [];
+for (const linea of $("datos").textContent.split("\n").map(l => l.trim()).filter(Boolean)) {
+  if (linea.startsWith("## ")) {
+    grupos.push({ titulo: linea.slice(3), temas: [] });
+  } else {
+    for (const tema of linea.split(" · ")) {
+      const corte = tema.indexOf(" ");
+      grupos[grupos.length - 1].temas.push({ codigo: tema.slice(0, corte), nombre: tema.slice(corte + 1) });
+    }
+  }
+}
+
+// ---------- Lista de temas ----------
+const casillas = [];
+for (const grupo of grupos) {
+  const detalle = document.createElement("details");
+  const resumen = document.createElement("summary");
+  const titulo = document.createElement("span");
+  titulo.className = "titulo";
+  titulo.textContent = grupo.titulo;
+  grupo.parcial = document.createElement("span");
+  resumen.append(titulo, grupo.parcial);
+  detalle.append(resumen);
+  grupo.casillas = grupo.temas.map(tema => {
+    const fila = document.createElement("label");
+    fila.className = "tema";
+    const casilla = document.createElement("input");
+    casilla.type = "checkbox";
+    casilla.value = tema.codigo;
+    casilla.dataset.nombre = tema.nombre;
+    const texto = document.createElement("span");
+    const codigo = document.createElement("code");
+    codigo.textContent = tema.codigo;
+    texto.append(codigo, " " + tema.nombre);
+    fila.append(casilla, texto);
+    detalle.append(fila);
+    casillas.push(casilla);
+    return casilla;
+  });
+  $("grupos").append(detalle);
+}
+for (let i = 0; i < MAXIMO; i++) $("medidor").append(document.createElement("i"));
+
+// ---------- Estado ----------
+let enviando = false;
+let ultimoEnvio = null;
+
+const marcadas = () => casillas.filter(c => c.checked);
+
+function respuestas() {
+  const elegidas = marcadas();
+  const datos = { timestamp: new Date().toISOString() };
+  for (const campo of CAMPOS) datos[campo] = $(campo).value.trim();
+  datos.cantidad = elegidas.length;
+  datos.codigos = elegidas.map(c => c.value).join(", ");
+  datos.nombres = elegidas.map(c => c.dataset.nombre);
+  return datos;
+}
+
+function guardar() {
+  try {
+    const estado = { codigos: marcadas().map(c => c.value) };
+    for (const campo of CAMPOS) estado[campo] = $(campo).value;
+    localStorage.setItem(CLAVE, JSON.stringify(estado));
+  } catch (e) { /* navegación privada o sin espacio: la encuesta funciona igual */ }
+}
+
+function recuperar() {
+  try {
+    const estado = JSON.parse(localStorage.getItem(CLAVE));
+    if (!estado) return;
+    for (const campo of CAMPOS) if (typeof estado[campo] === "string") $(campo).value = estado[campo];
+    const guardados = new Set(estado.codigos || []);
+    casillas.filter(c => guardados.has(c.value)).slice(0, MAXIMO).forEach(c => { c.checked = true; });
+  } catch (e) { /* guardado ilegible: se empieza de cero */ }
+}
+
+function actualizar() {
+  const cantidad = marcadas().length;
+  const lleno = cantidad >= MAXIMO;
+  const cuenta = cantidad + " / " + MAXIMO + " seleccionados";
+  if ($("cuenta").textContent !== cuenta) $("cuenta").textContent = cuenta;
+  [...$("medidor").children].forEach((marca, i) => marca.classList.toggle("lleno", i < cantidad));
+  $("tope").hidden = !lleno;
+  casillas.forEach(c => { c.disabled = lleno && !c.checked; });
+  for (const grupo of grupos) {
+    const n = grupo.casillas.filter(c => c.checked).length;
+    grupo.parcial.textContent = n + " de " + grupo.casillas.length;
+    grupo.parcial.className = n ? "parcial con" : "parcial";
+  }
+  const falta = CAMPOS.filter(campo => !$(campo).value.trim()).map(campo => FALTANTES[campo]);
+  if (!cantidad) falta.push("marcar al menos un tema");
+  $("falta").textContent = falta.length ? "Para enviar falta: " + falta.join(", ") + "." : "";
+  $("falta").hidden = !falta.length;
+  $("enviar").disabled = enviando || falta.length > 0;
+  $("enviar").textContent = enviando ? "Enviando…" : "Enviar";
+}
+
+// ---------- Envío ----------
+async function enviar(evento) {
+  evento.preventDefault();
+  if ($("enviar").disabled) return;
+  const datos = respuestas();
+  enviando = true;
+  $("error").hidden = true;
+  actualizar();
+  try {
+    if (!ENDPOINT_URL) throw new Error("Falta configurar ENDPOINT_URL");
+    // Con no-cors la respuesta no se puede leer: solo se detectan fallos de red.
+    await fetch(ENDPOINT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify(datos)
+    });
+    ultimoEnvio = datos;
+    try { localStorage.removeItem(CLAVE); } catch (e) { /* sin almacenamiento */ }
+    $("encuesta").hidden = true;
+    $("gracias").hidden = false;
+    scrollTo(0, 0);
+    $("gracias-titulo").focus();
+  } catch (e) {
+    console.error(e);
+    $("error").hidden = false;
+    $("error").scrollIntoView({ block: "center" });
+  } finally {
+    enviando = false;
+    actualizar();
+  }
+}
+
+// ---------- Copiar ----------
+function textoParaCopiar() {
+  const datos = ultimoEnvio || respuestas();
+  return ["Encuesta de conocimientos"]
+    .concat(CAMPOS.map(campo => ETIQUETAS[campo] + "\n" + (datos[campo] || "(sin responder)")))
+    .concat("Temas (" + datos.cantidad + " / " + MAXIMO + ")\n" + (datos.codigos || "(ninguno)"))
+    .join("\n\n");
+}
+
+async function copiar(evento) {
+  const texto = textoParaCopiar();
+  const aviso = evento.target.closest("main").querySelector("[data-copiado]");
+  document.querySelectorAll(".manual").forEach(m => m.remove());
+  const caja = document.createElement("textarea");
+  caja.className = "manual";
+  caja.readOnly = true;
+  caja.value = texto;
+  let listo = false;
+  try {
+    await navigator.clipboard.writeText(texto);
+    listo = true;
+  } catch (e) {
+    aviso.after(caja);
+    caja.select();
+    try { listo = document.execCommand("copy"); } catch (e2) { listo = false; }
+    if (listo) caja.remove();
+  }
+  aviso.textContent = listo ? "Copiado. Ya puedes pegarlo en un mensaje." : "Tu navegador no dejó copiar. Mantén presionado el texto de abajo y cópialo.";
+}
+
+// ---------- Inicio ----------
+recuperar();
+actualizar();
+$("formulario").addEventListener("input", () => { actualizar(); guardar(); });
+$("formulario").addEventListener("submit", enviar);
+document.querySelectorAll("[data-copiar]").forEach(b => b.addEventListener("click", copiar));
+</script>
+</body>
+</html>
