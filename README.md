@@ -2,9 +2,9 @@
 
 Encuesta: https://karimchaves.github.io/encuesta-conocimientos/
 
-**Hasta completar estos pasos, "Enviar" muestra un error y solo sirve "Copiar mi selección".**
+La encuesta ya está conectada a su Google Sheet. No quedan pasos pendientes.
 
-## Pasos pendientes
+## Para conectarla a otra Sheet
 
 1. Crea una Google Sheet nueva y vacía en https://sheets.new
 2. En la Sheet: **Extensiones > Apps Script**.
@@ -13,7 +13,7 @@ Encuesta: https://karimchaves.github.io/encuesta-conocimientos/
 5. Ejecutar como: **Yo**. Quién tiene acceso: **Cualquier persona**. Pulsa **Implementar**.
 6. Autoriza con tu cuenta. Si Google avisa que no verificó la app: **Configuración avanzada > Ir a (nombre del proyecto)**.
 7. Copia la URL de la aplicación web (termina en `/exec`). Ábrela en una ventana de incógnito: debe responder `"ok":true`.
-8. Abre [`index.html` para editar](https://github.com/karimchaves/encuesta-conocimientos/edit/main/index.html), pega la URL entre las comillas de `const ENDPOINT_URL = "";` y pulsa **Commit changes**.
+8. Abre [`index.html` para editar](https://github.com/karimchaves/encuesta-conocimientos/edit/main/index.html), reemplaza la URL de `const ENDPOINT_URL` y pulsa **Commit changes**.
 9. Espera un par de minutos, responde la encuesta desde tu celular y confirma que aparece la fila en la Sheet. Luego borra esa fila y comparte el link.
 
 ## Ten en cuenta

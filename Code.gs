@@ -1,3 +1,8 @@
+/**
+ * Limita el permiso a esta Sheet; el script no puede abrir otras.
+ * @OnlyCurrentDoc
+ */
+
 // Recibe las respuestas de la encuesta y agrega una fila por envío.
 // Este script debe crearse desde la Google Sheet: Extensiones > Apps Script.
 
